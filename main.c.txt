@@ -1,0 +1,729 @@
+#include<stdio.h>
+#include<string.h>
+struct StudySession
+{
+    char Subject[30];
+    float targetHours;
+    float completedHours;
+    char note[100];
+};
+int ch,count=0,maxIndex,minIndex;
+float maxRemaining,minRemaining;
+struct StudySession s[100];
+void addsbj();
+void viewsbj();
+void totalhourscompleted();
+void totalremaininghours();
+void maxtime();
+void mintime();
+void searchsbj();
+void edittargethrs();
+void editnote();
+void deletesbj();
+void subjectwise_totalhours();
+void sort();
+void save();
+void load();
+void overallprogress_percentage();
+void mark_progress();
+void subject_progress();
+void percentage_contribution();
+int main()
+{
+while(1)
+{
+    printf("\n\n\t~~~~~~~~~~ STUDY PLANNER AND PROGRESS TRACKER ~~~~~~~~~~");
+    printf("\n\t\t1.Add Subject");
+    printf("\n\t\t2.View Subjects");
+    printf("\n\t\t3.Total Completed Hours");
+    printf("\n\t\t4.Total Remaining Hours");
+    printf("\n\t\t5.Subject Requiring Maximum Study Time");
+    printf("\n\t\t6.Subject Requiring Minimum Study Time");
+    printf("\n\t\t7.Search Subject");
+    printf("\n\t\t8.Edit Target Hours");
+    printf("\n\t\t9.Edit Note");
+    printf("\n\t\t10.Delete Subject");
+    printf("\n\t\t11.Subject-wise Total Hours");
+    printf("\n\t\t12.Sort Subjects By Remaining Hours");
+    printf("\n\t\t13.Save To File");
+    printf("\n\t\t14.Load From File");
+    printf("\n\t\t15.Overall Progress Percentage");
+    printf("\n\t\t16.Mark Progress");
+    printf("\n\t\t17.Subject Progress Report");
+    printf("\n\t\t18.Percentage Contribution");
+    printf("\n\t\t19.Exit");
+    printf("\n\t~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~");
+    printf("\n\nEnter your choice: ");
+    scanf("%d",&ch);
+    switch(ch)
+    {
+    case 1:
+    {
+        addsbj();
+        break;
+    }
+    case 2:
+        viewsbj();
+        break;
+    case 3:
+        {
+        totalhourscompleted();
+        break;
+        }
+    case 4:
+    {
+        totalremaininghours();
+        break;
+    }
+
+    case 5:
+    {
+        maxtime();
+        break;
+    }
+
+    case 6:
+    {
+        mintime();
+        break;
+    }
+
+    case 7:
+    {
+        searchsbj();
+        break;
+    }
+
+    case 8:
+    {
+        edittargethrs();
+        break;
+    }
+
+    case 9:
+        {
+        editnote();
+        break;
+        }
+    case 10:
+    {
+        deletesbj();
+        break;
+    }
+
+    case 11:
+        {
+        subjectwise_totalhours();
+        break;
+        }
+    case 12:
+    {
+        sort();
+        break;
+    }
+
+    case 13:
+    {
+        save();
+        break;
+    }
+    case 14:
+    {
+        load();
+        break;
+    }
+    case 15:
+    {
+        overallprogress_percentage();
+        break;
+    }
+    case 16:
+    {
+        mark_progress();
+        break;
+    }
+    case 17:
+        subject_progress();
+        break;
+    case 18:
+    {
+        percentage_contribution();
+        break;
+    }
+    case 19:
+        printf("\nEnding Program...");
+        return 0;
+
+    default:
+        printf("\nInvalid Choice!");
+    }
+}
+return 0;
+}
+void addsbj()
+{
+    if(count>=100)
+        {
+            printf("\nSubject list is full!");
+            return;
+        }
+
+        printf("\nEnter subject name: ");
+        scanf("%s",s[count].Subject);
+
+        printf("Enter target hours: ");
+        scanf("%f",&s[count].targetHours);
+
+        if(s[count].targetHours<=0)
+        {
+            printf("\nTarget hours must be greater than 0!");
+            return;
+        }
+        getchar();
+        printf("\nEnter Note: ");
+        fgets(s[count].note, 100, stdin);
+        s[count].note[strcspn(s[count].note, "\n")] = '\0';
+        s[count].completedHours=0;
+
+        printf("\nSubject Added!");
+        count++;
+        return ;
+}
+void viewsbj()
+{
+    if(count==0)
+        {
+            printf("\nNo subjects added!");
+            return;
+        }
+
+        printf("\n%-15s %-10s %-12s %-12s %-10s %s",
+       "Subject",
+       "Target",
+       "Completed",
+       "Remaining",
+       "Progress%",
+       "Note");
+        for(int i=0;i<count;i++)
+        {
+            float remaining=s[i].targetHours-s[i].completedHours;
+            float progress;
+
+            if(remaining<0)
+            {
+                remaining=0;
+            }
+
+            progress=(s[i].completedHours/s[i].targetHours)*100;
+
+            printf("\n%-15s %-10.2f %-12.2f %-12.2f %-10.2f %s",
+            s[i].Subject,
+            s[i].targetHours,
+            s[i].completedHours,
+            remaining,
+            progress,
+            s[i].note);
+        }
+        return ;
+}
+void totalhourscompleted()
+{
+    {
+        float total=0;
+        if(count==0)
+        {
+            printf("\nNo subjects added!");
+            return;
+        }
+
+        for(int i=0;i<count;i++)
+        {
+            total+=s[i].completedHours;
+        }
+
+        printf("\nTotal Completed Hours: %.2f",total);
+        return ;
+    }
+}
+void totalremaininghours()
+{
+    float total=0;
+        if(count==0)
+        {
+            printf("\nNo subjects added!");
+            return;
+        }
+
+        for(int i=0;i<count;i++)
+        {
+            float remaining=s[i].targetHours-s[i].completedHours;
+
+            if(remaining<0)
+            {
+                remaining=0;
+            }
+
+            total+=remaining;
+        }
+        printf("\nTotal Remaining Hours: %.2f",total);
+        return ;
+}
+void maxtime()
+{
+    if(count==0)
+        {
+            printf("\nNo subjects added!");
+            return;
+        }
+
+        maxIndex=0;
+        maxRemaining=s[0].targetHours-s[0].completedHours;
+
+        if(maxRemaining<0)
+        {
+            maxRemaining=0;
+        }
+
+        for(int i=1;i<count;i++)
+        {
+            float remaining=s[i].targetHours-s[i].completedHours;
+
+            if(remaining<0)
+            {
+                remaining=0;
+            }
+
+            if(remaining>maxRemaining)
+            {
+                maxRemaining=remaining;
+                maxIndex=i;
+            }
+        }
+
+        printf("\nSubject Requiring Maximum Study Time: %s",
+               s[maxIndex].Subject);
+        printf("\nRemaining Hours: %.2f",maxRemaining);
+        return ;
+}
+void mintime()
+{
+    if(count==0)
+        {
+            printf("\nNo subjects added!");
+            return;
+        }
+
+        minIndex=0;
+        minRemaining=s[0].targetHours-s[0].completedHours;
+
+        if(minRemaining<0)
+        {
+            minRemaining=0;
+        }
+
+        for(int i=1;i<count;i++)
+        {
+            float remaining=s[i].targetHours-s[i].completedHours;
+
+            if(remaining<0)
+            {
+                remaining=0;
+            }
+
+            if(remaining<minRemaining)
+            {
+                minRemaining=remaining;
+                minIndex=i;
+            }
+        }
+
+        printf("\nSubject Requiring Minimum Study Time: %s",
+               s[minIndex].Subject);
+        printf("\nRemaining Hours: %.2f",minRemaining);
+        return ;
+}
+void searchsbj()
+{
+    char search[30];
+        int found=0;
+        if(count==0)
+        {
+            printf("\nNo subjects added!");
+            return;
+        }
+        printf("\nEnter subject to search: ");
+        scanf("%s",search);
+        for(int i=0;i<count;i++)
+        {
+            if(strcmp(s[i].Subject,search)==0)
+            {
+                float remaining=s[i].targetHours-s[i].completedHours;
+                float progress;
+
+                if(remaining<0)
+                {
+                    remaining=0;
+                }
+                progress=(s[i].completedHours/s[i].targetHours)*100;
+                printf("\nSubject Found!");
+                printf("\nSubject: %s",s[i].Subject);
+                printf("\nTarget Hours: %.2f",s[i].targetHours);
+                printf("\nNote:%s",s[i].note);
+                printf("\nCompleted Hours: %.2f",s[i].completedHours);
+                printf("\nRemaining Hours: %.2f",remaining);
+                printf("\nProgress: %.2f%%",progress);
+                found=1;
+                break;
+            }
+        }
+        if(found==0)
+        {
+            printf("\nSubject not found!");
+        }
+        return;
+}
+void edittargethrs()
+{
+    char editsbj[30];
+        float nh;
+        int found=0;
+
+        if(count==0)
+        {
+            printf("\nNo subjects added!");
+            return;
+        }
+        printf("\nEnter subject to edit: ");
+        scanf("%s",editsbj);
+        for(int i=0;i<count;i++)
+        {
+            if(strcmp(s[i].Subject,editsbj)==0)
+            {
+                printf("\nCurrent Target Hours: %.2f",
+                       s[i].targetHours);
+
+                printf("\nEnter new target hours: ");
+                scanf("%f",&nh);
+                if(nh<=0)
+                {
+                    printf("\nTarget hours must be greater than 0!");
+                    found=1;
+                    break;
+                }
+                if(nh<s[i].completedHours)
+                {
+                    printf("\nNew target is less than completed hours, capping completed hours!");
+                    s[i].completedHours=nh;
+                }
+                s[i].targetHours=nh;
+                printf("\nTarget Hours Updated!");
+                found=1;
+                break;
+            }
+        }
+        if(found==0)
+        {
+            printf("\nSubject not found!");
+        }
+        return ;
+}
+void editnote()
+{
+    if(count==0)
+        {
+            printf("\nNo subjects added!");
+            return;
+        }
+        char subjectName[30];
+        int found=0;
+        printf("\nEnter subject name: ");
+        scanf("%s",subjectName);
+        for(int i=0;i<count;i++)
+        {
+            if(strcmp(s[i].Subject,subjectName)==0)
+            {
+                printf("\nCurrent Note: %s",s[i].note);
+                getchar();
+                printf("\nEnter new note: ");
+                fgets(s[i].note,100,stdin);
+                s[i].note[strcspn(s[i].note,"\n")] = '\0';
+                printf("\nNote updated successfully!");
+                found=1;
+                break;
+            }
+        }
+        if(found==0)
+        {
+            printf("\nSubject not found!");
+        }
+        return;
+}
+void deletesbj()
+{
+    char delsbj[30];
+        int found=0;
+        if(count==0)
+        {
+            printf("\nNo subjects added!");
+            return;
+        }
+
+        printf("\nEnter subject to delete: ");
+        scanf("%s",delsbj);
+
+        for(int i=0;i<count;i++)
+        {
+            if(strcmp(s[i].Subject,delsbj)==0)
+            {
+                for(int j=i;j<count-1;j++)
+                {
+                    s[j]=s[j+1];
+                }
+                count--;
+                printf("\nDeleted Successfully!");
+                found=1;
+                break;
+            }
+        }
+        if(found==0)
+        {
+            printf("\nSubject not found!");
+        }
+        return;
+}
+void subjectwise_totalhours()
+{
+    if(count==0)
+    {
+        printf("\nNo subjects added!");
+        return;
+    }
+    printf("\nSubject-wise Total Hours:");
+    for(int i=0;i<count;i++)
+    {
+        int duplicate=0;
+
+        for(int j=0;j<i;j++)
+        {
+            if(strcmp(s[i].Subject,s[j].Subject)==0)
+            {
+                duplicate=1;
+                break;
+            }
+        }
+        if(duplicate)
+        {
+            continue;
+        }
+            float totalTarget=0,totalCompleted=0;
+            for(int k=0;k<count;k++)
+            {
+                if(strcmp(s[i].Subject,s[k].Subject)==0)
+                {
+                    totalTarget+=s[k].targetHours;
+                    totalCompleted+=s[k].completedHours;
+                }
+            }
+            printf("\n%-15s : Target %.2f Hours, Completed %.2f Hours",
+                   s[i].Subject,
+                   totalTarget,
+                   totalCompleted);
+        }
+        return;
+}
+void sort()
+{
+    if(count==0)
+        {
+            printf("\nNo subjects added!");
+            return;
+        }
+
+        for(int i=0;i<count-1;i++)
+        {
+            for(int j=i+1;j<count;j++)
+            {
+                float remI=s[i].targetHours-s[i].completedHours;
+                float remJ=s[j].targetHours-s[j].completedHours;
+                if(remI<0)
+                {
+                    remI=0;
+                }
+                if(remJ<0)
+                {
+                    remJ=0;
+                }
+                if(remI<remJ)
+                {
+                    struct StudySession temp;
+                    temp=s[i];
+                    s[i]=s[j];
+                    s[j]=temp;
+                }
+            }
+        }
+        printf("\nSorted List (Highest Remaining First):");
+
+        for(int i=0;i<count;i++)
+        {
+            float remaining=s[i].targetHours-s[i].completedHours;
+            if(remaining<0)
+            {
+                remaining=0;
+            }
+            printf("\n%-15s\t\tRemaining: %.2f",
+                   s[i].Subject,
+                   remaining);
+        }
+        return;
+}
+void save()
+{
+    FILE *f;
+    if(count==0)
+    {
+        printf("\nNo subjects to save!");
+        return;
+    }
+    f=fopen("Study.txt","w");
+    if(f==NULL)
+    {
+        printf("\nError opening file!");
+        return;
+    }
+    for(int i=0;i<count;i++)
+    {
+        fprintf(f,"%s %.2f %.2f %s\n",
+        s[i].Subject,
+        s[i].targetHours,
+        s[i].completedHours,
+        s[i].note);
+    }
+    fclose(f);
+    printf("\nSaved Successfully!");
+    return;
+}
+void load()
+{
+        FILE *f;
+        f=fopen("Study.txt","r");
+        if(f==NULL)
+        {
+            printf("\nFile not found!");
+            return;
+        }
+        count=0;
+        while (fscanf(f,"%s %f %f ",
+              s[count].Subject,
+              &s[count].targetHours,
+              &s[count].completedHours)==3)
+            {
+                fgets(s[count].note,100,f);
+
+                s[count].note[strcspn(s[count].note,"\n")] = '\0';
+
+                count++;
+            }
+        fclose(f);
+        printf("\nLoaded %d subjects successfully!",
+               count);
+        return;
+}
+void overallprogress_percentage()
+{
+    float totalTarget=0,totalCompleted=0,overall;
+        if(count==0)
+        {
+            printf("\nNo subjects added!");
+            return;
+        }
+        for(int i=0;i<count;i++)
+        {
+            totalTarget+=s[i].targetHours;
+            totalCompleted+=s[i].completedHours;
+        }
+        overall=(totalCompleted/totalTarget)*100;
+        printf("\nOverall Progress: %.2f%%",overall);
+        return;
+}
+void mark_progress()
+{
+    char name[30];
+        float hours;
+        int found=0;
+        if(count==0)
+        {
+            printf("\nNo subjects added!");
+            return;
+        }
+        printf("\nEnter subject name: ");
+        scanf("%s",name);
+        printf("Enter hours studied: ");
+        scanf("%f",&hours);
+        if(hours<=0)
+        {
+            printf("\nHours studied must be greater than 0!");
+            return;
+        }
+        for(int i=0;i<count;i++)
+        {
+            if(strcmp(s[i].Subject,name)==0)
+            {
+                s[i].completedHours+=hours;
+                if(s[i].completedHours>s[i].targetHours)
+                {
+                    s[i].completedHours=s[i].targetHours;
+                    printf("\nCompleted hours capped at target hours!");
+                }
+                printf("\nProgress Updated! Completed Hours: %.2f",
+                       s[i].completedHours);
+                found=1;
+                break;
+            }
+        }
+        if(found==0)
+        {
+            printf("\nSubject not found!");
+        }
+        return;
+}
+void subject_progress()
+{
+    if(count==0)
+        {
+            printf("\nNo subjects added!");
+            return;
+        }
+        printf("\nSubject Progress Report:");
+        for(int i=0;i<count;i++)
+        {
+            float progress=(s[i].completedHours/s[i].targetHours)*100;
+
+            printf("\n%s : %.2f%% Complete",
+                   s[i].Subject,
+                   progress);
+        }
+        return;
+}
+void percentage_contribution()
+{
+    float totalTarget=0;
+        if(count==0)
+        {
+            printf("\nNo subjects added!");
+            return;
+        }
+        for(int i=0;i<count;i++)
+        {
+            totalTarget+=s[i].targetHours;
+        }
+        printf("\nPercentage Contribution:");
+        for(int i=0;i<count;i++)
+        {
+            float contribution=(s[i].targetHours/totalTarget)*100;
+            printf("\n%s : %.2f%%",
+                   s[i].Subject,
+                   contribution);
+        }
+        return;
+}
