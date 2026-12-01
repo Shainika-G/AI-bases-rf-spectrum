@@ -8,8 +8,7 @@ import streamlit as st
 import matplotlib.pyplot as plt
 import joblib
 
-from scipy.signal import welch, spectrogram
-
+from scipy.signal import welch, spectrogram, find_peaks
 
 # =========================================================
 # PAGE CONFIGURATION
@@ -162,6 +161,38 @@ def measurements(z, fs):
             np.sqrt(np.sum((f - c) ** 2 * w))
         )
     }
+def detect_peaks(z, fs, prominence=6):
+    """
+    Detect prominent peaks in the RF power spectrum.
+    """
+    f, psd = welch(
+        z,
+        fs=fs,
+        nperseg=min(4096, len(z)),
+        return_onesided=False
+    )
+
+    f = np.fft.fftshift(f)
+    psd = np.fft.fftshift(psd)
+
+    psd_db = 10 * np.log10(psd + 1e-12)
+
+    peaks, properties = find_peaks(
+        psd_db,
+        prominence=prominence,
+        distance=5
+    )
+
+    results = pd.DataFrame({
+        "Frequency (Hz)": f[peaks],
+        "Power (dB)": psd_db[peaks],
+        "Prominence (dB)": properties["prominences"]
+    })
+
+    return results.sort_values(
+        "Power (dB)", ascending=False
+    ).reset_index(drop=True)
+
 
 
 # =========================================================
@@ -253,32 +284,56 @@ def chart_psd(z, fs):
     f, p = welch(
         z,
         fs=fs,
-        nperseg=min(2048, len(z)),
+        nperseg=min(4096, len(z)),
         return_onesided=False
     )
 
     f = np.fft.fftshift(f)
     p = np.fft.fftshift(p)
 
-    fig, ax = plt.subplots(figsize=(10, 3))
+    psd_db = 10 * np.log10(p + 1e-15)
 
-    ax.plot(
-        f,
-        10 * np.log10(p + 1e-15)
+    peaks, properties = find_peaks(
+        psd_db,
+        prominence=6,
+        distance=5
     )
+
+    fig, ax = plt.subplots(figsize=(10, 4))
+
+    ax.plot(f, psd_db, label="RF Spectrum")
+
+    if len(peaks) > 0:
+        ax.scatter(
+            f[peaks],
+            psd_db[peaks],
+            marker="x",
+            s=65,
+            label="Detected Peaks"
+        )
+
+        for peak in peaks:
+            ax.annotate(
+                f"{f[peak] / 1e6:.3f} MHz",
+                (f[peak], psd_db[peak]),
+                xytext=(0, 10),
+                textcoords="offset points",
+                ha="center",
+                fontsize=8
+            )
 
     ax.set(
         xlabel="Frequency (Hz)",
         ylabel="Power (dB)",
-        title="Power Spectral Density"
+        title="Power Spectral Density with Automatic Peak Detection"
     )
 
+    ax.legend()
     ax.grid(alpha=0.25)
 
     fig.tight_layout()
 
     return fig
-
 
 # =========================================================
 # WATERFALL / SPECTROGRAM
