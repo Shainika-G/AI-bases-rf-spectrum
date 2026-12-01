@@ -1,107 +1,95 @@
-            story.append(
-                Paragraph(
-                    f"Classification: {anomaly['status']}",
-                    styles["Normal"]
-                )
-            )
+import os
+import pickle
+import io
 
-            story.append(
-                Paragraph(
-                    f"Anomaly score: {anomaly['score']:.6f}",
-                    styles["Normal"]
-                )
-            )
+import numpy as np
+import pandas as pd
+import streamlit as st
+import matplotlib.pyplot as plt
+import joblib
 
-            story.append(
-                Spacer(1, 8)
-            )
+from scipy.signal import welch, spectrogram, find_peaks
 
-            story.append(
-                Paragraph(
-                    "The Isolation Forest result indicates statistical "
-                    "deviation from training patterns. It is not a "
-                    "confirmed real-world fault or probability.",
-                    styles["BodyText"]
-                )
-            )
+# =========================================================
+# PAGE CONFIGURATION
+# =========================================================
 
-            story.append(
-                Spacer(1, 12)
-            )
+st.set_page_config(
+    page_title="PROJECT SPECTRA",
+    page_icon="📡",
+    layout="wide"
+)
 
-        story.append(
-            Paragraph(
-                "Measurements are calculated from the uploaded recording. "
-                "This application does not perform live RF capture.",
-                styles["BodyText"]
-            )
-        )
-
-        doc.build(story)
-
-        st.download_button(
-            "Download PDF report",
-            buf.getvalue(),
-            "project_spectra_report.pdf",
-            "application/pdf"
-        )
+st.markdown("""
+<style>
+.stApp {
+    background: #0b1220;
+    color: #e8eef8;
+}
+[data-testid="stSidebar"] {
+    background: #101b2d;
+}
+div[data-testid="stMetric"] {
+    background: #142238;
+    padding: 12px;
+    border-radius: 10px;
+}
+</style>
+""", unsafe_allow_html=True)
 
 
 # =========================================================
-# HELP & GUIDE
+# MODEL PATHS
 # =========================================================
 
-elif page == "Help & Guide":
+MODEL = "models/modulation_model.pkl"
 
-    st.markdown("""
-1. Open Signal Analysis and upload one `.npy` or `.csv` file.
-2. Enter the correct sampling rate from its metadata.
-3. Select the CSV layout if applicable.
-4. Click **Analyse recording**.
-5. Review the PSD, waterfall, I/Q constellation and measurements.
-6. Review the AI-based anomaly detection result.
-7. Download numerical results or create a PDF in Reports.
+ANOMALY_MODEL = "models/anomaly_model.pkl"
+ANOMALY_SCALER = "models/anomaly_scaler.pkl"
 
-**NPY:** complex samples `(N,)`, or real I/Q pairs `(N,2)` / `(2,N)`.
-
-**CSV:** two numeric columns (I then Q), or one column of complex values.
-
-**AI anomaly detection:** Uses an Isolation Forest model trained on
-RF signal features. It identifies patterns that differ from the
-training data. The result is experimental and does not confirm
-a specific fault or signal source.
-
-The app analyses stored samples; it does not capture live radio signals.
-""")
+TRAINING_SAMPLE_RATE = 20_000_000
+ANOMALY_WINDOW_SIZE = 200_000
 
 
 # =========================================================
-# SETTINGS
+# READ UPLOADED I/Q DATA
 # =========================================================
 
-elif page == "Settings":
+def read_iq(f, layout):
 
-    st.write("Theme: dark")
+    if f.name.lower().endswith(".npy"):
 
-    st.write(
-        "Supported uploads: .npy and .csv"
-    )
+        a = np.load(f, allow_pickle=False)
 
-    st.write(
-        "Analysis: recorded I/Q samples"
-    )
+        if np.iscomplexobj(a):
+            z = a.reshape(-1)
 
-    st.write(
-        "AI anomaly model:",
-        "Installed"
-        if os.path.exists(ANOMALY_MODEL)
-        and os.path.exists(ANOMALY_SCALER)
-        else "Not installed"
-    )
+        elif a.ndim == 2 and a.shape[1] == 2:
+            z = a[:, 0] + 1j * a[:, 1]
 
-    st.write(
-        "Modulation classifier:",
-        "Installed"
-        if os.path.exists(MODEL)
-        else "Not installed"
-    )
+        elif a.ndim == 2 and a.shape[0] == 2:
+            z = a[0] + 1j * a[1]
+
+        else:
+            raise ValueError(
+                "NPY must contain complex samples or "
+                "a two-column/two-row I/Q array."
+            )
+
+    else:
+
+        d = pd.read_csv(f)
+
+        if layout == "I and Q columns":
+
+            cols = {str(c).lower(): c for c in d.columns}
+
+            if "i" in cols and "q" in cols:
+                i = d[cols["i"]]
+                q = d[cols["q"]]
+
+            elif len(d.columns) >= 2:
+                i, q = d.iloc[:, 0], d.iloc[:, 1]
+
+            else:
+                raise ValueError("CSV needs I and Q columns.")
