@@ -29,11 +29,11 @@ def read_iq(f, layout):
         else:
             z=pd.to_numeric(d.iloc[:,0],errors="coerce").dropna().to_numpy()
             if not np.iscomplexobj(z): raise ValueError("Single-column CSV must contain complex values.")
-    z=np.asarray(z,dtype=complex).reshape(-1)
+    z=np.asarray(z,dtype=np.complex64).reshape(-1)
+    z=z[:1_000_000]
     z=z[np.isfinite(z.real)&np.isfinite(z.imag)]
     if len(z)<32: raise ValueError("At least 32 valid I/Q samples are required.")
     return z
-
 def measurements(z,fs):
     p=np.abs(z)**2
     f,P=welch(z,fs=fs,nperseg=min(1024,len(z)),return_onesided=False)
